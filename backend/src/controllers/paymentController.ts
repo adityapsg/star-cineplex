@@ -1,3 +1,6 @@
+import type {
+  AuthenticatedRequest,
+} from "../middleware/authMiddleware";
 import type { Request, Response } from "express";
 import {
   createPaymentOrder,
@@ -9,7 +12,7 @@ import {
 } from "../utils/bookingUtils";
 
 export async function createOrder(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response
 ): Promise<void> {
   try {
@@ -78,6 +81,7 @@ export async function createOrder(
       email: email.trim().toLowerCase(),
       showSeatIds: seatIds,
       idempotencyKey,
+      userId: req.user?.userId,
     });
 
     res.status(201).json({
@@ -99,7 +103,7 @@ export async function createOrder(
 }
 
 export async function verifyOrderPayment(
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response
 ): Promise<void> {
   try {

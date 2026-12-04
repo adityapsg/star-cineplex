@@ -1,15 +1,26 @@
+
 import { Router } from "express";
+
 import {
   getBooking,
-  getCustomerBookings
+  getCustomerBookings,
 } from "../controllers/bookingController";
+
+import {
+  getMyBookings,
+} from "../controllers/userBookingController";
+
+import {
+  authenticateToken,
+} from "../middleware/authMiddleware";
 
 const router = Router();
 
-// Retrieve all bookings for a customer
-router.get("/phone/:phone", getCustomerBookings);
+// Logged-in user's own confirmed tickets.
+router.get("/my", authenticateToken, getMyBookings);
 
-// Retrieve one booking using its booking number
+// Existing guest booking endpoints.
+router.get("/phone/:phone", getCustomerBookings);
 router.get("/:bookingNumber", getBooking);
 
 export default router;

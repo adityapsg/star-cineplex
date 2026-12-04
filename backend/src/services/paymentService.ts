@@ -15,6 +15,7 @@ interface CreatePaymentOrderInput {
   email: string;
   showSeatIds: number[];
   idempotencyKey?: string;
+  userId?: number;
 }
 
 interface VerifyPaymentInput {
@@ -427,6 +428,7 @@ export async function createPaymentOrder(
 // VERIFY RAZORPAY PAYMENT AND CONFIRM BOOKING
 // --------------------------------------------------
 
+
 export async function verifyPayment(
   input: VerifyPaymentInput
 ) {
@@ -471,7 +473,8 @@ export async function verifyPayment(
          total_amount,
          booking_status,
          payment_status,
-         payment_expires_at
+         payment_expires_at,
+         razorpay_payment_id
        FROM bookings
        WHERE razorpay_order_id = $1
        FOR UPDATE`,
@@ -494,11 +497,16 @@ export async function verifyPayment(
     ) {
       await client.query("COMMIT");
 
+      const confirmedBooking = await getBookingByNumber(
+        bookingNumber
+      );
+
       return {
         bookingNumber,
         bookingStatus: "CONFIRMED",
         paymentStatus: "PAID",
         message: "Payment was already verified.",
+        booking: confirmedBooking,
       };
     }
 
@@ -525,7 +533,7 @@ export async function verifyPayment(
     // Fetch payment details directly from Razorpay.
     const razorpay = getRazorpay();
 
-    const payment = await razorpay.payments.fetch(
+    let payment = await razorpay.payments.fetch(
       input.razorpayPaymentId
     );
 
@@ -557,9 +565,16 @@ export async function verifyPayment(
         expectedAmount,
         "INR"
       );
-    } else if (payment.status !== "captured") {
+
+      // Fetch again to confirm that payment was captured.
+      payment = await razorpay.payments.fetch(
+        input.razorpayPaymentId
+      );
+    }
+
+    if (payment.status !== "captured") {
       throw new BookingError(
-        `Payment is not successful. Current status: ${payment.status}`,
+        `Payment is not captured. Current status: ${payment.status}`,
         400
       );
     }

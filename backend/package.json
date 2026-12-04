@@ -11,9 +11,11 @@
     "seed:shows": "tsx src/database/seedShowsAndSeats.ts"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "razorpay": "^2.9.8",
     "zod": "^4.1.12"
@@ -21,6 +23,7 @@
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.5",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.10.1",
     "@types/pg": "^8.23.1",
     "tsx": "^4.20.6",
