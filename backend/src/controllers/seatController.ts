@@ -1,6 +1,6 @@
-
 import type { Request, Response } from "express";
 import pool from "../config/database";
+import { cleanupExpiredReservations } from "../services/paymentService";
 
 export const getSeatsByShow = async (
   req: Request,
@@ -12,10 +12,12 @@ export const getSeatsByShow = async (
     if (!Number.isInteger(showId) || showId <= 0) {
       res.status(400).json({
         success: false,
-        message: "Invalid show ID."
+        message: "Invalid show ID.",
       });
       return;
     }
+
+    await cleanupExpiredReservations();
 
     const showResult = await pool.query(
       `SELECT show_id
@@ -24,10 +26,10 @@ export const getSeatsByShow = async (
       [showId]
     );
 
-    if (showResult.rows.length === 0) {
+    if (!showResult.rows.length) {
       res.status(404).json({
         success: false,
-        message: "Show not found."
+        message: "Show not found.",
       });
       return;
     }
@@ -44,8 +46,7 @@ export const getSeatsByShow = async (
          ss.status,
          ss.price
        FROM show_seats ss
-       INNER JOIN seats s
-         ON s.seat_id = ss.seat_id
+       INNER JOIN seats s ON s.seat_id = ss.seat_id
        WHERE ss.show_id = $1
        ORDER BY s.row_label, s.seat_number`,
       [showId]
@@ -54,14 +55,14 @@ export const getSeatsByShow = async (
     const seats = result.rows.map((seat) => ({
       ...seat,
       number: Number(seat.number),
-      price: Number(seat.price)
+      price: Number(seat.price),
     }));
 
     res.status(200).json({
       success: true,
       showId,
       count: seats.length,
-      data: seats
+      data: seats,
     });
 
   } catch (error) {
@@ -69,7 +70,7 @@ export const getSeatsByShow = async (
 
     res.status(500).json({
       success: false,
-      message: "Unable to retrieve seats."
+      message: "Unable to retrieve seats.",
     });
   }
 };

@@ -9,10 +9,81 @@ import useBookedSeats from "../hooks/useBookedSeats";
 import { getMovies } from "../services/movieService";
 import { getTheatres } from "../services/theatreService";
 import { getShowsByMovie } from "../services/showService";
-import { createBooking } from "../services/bookingService";
-import type { Booking } from "../types/booking";
+import {
+  createPaymentOrder,
+  verifyPayment,
+} from "../services/bookingService";
+import type {
+  Booking,
+  RazorpayPaymentResponse,
+} from "../types/booking";
 import type { Show } from "../types/show";
 import { ArrowLeft, Ticket, Armchair, ShieldCheck } from "lucide-react";
+
+interface RazorpayOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill: {
+    name: string;
+    email: string;
+    contact: string;
+  };
+  theme: {
+    color: string;
+  };
+  modal: {
+    ondismiss: () => void;
+  };
+  handler: (response: RazorpayPaymentResponse) => void;
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on: (
+    event: string,
+    callback: (response: { error?: { description?: string } }) => void
+  ) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayOptions) => RazorpayInstance;
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const existingScript = document.querySelector(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+
+    if (existingScript) {
+      existingScript.addEventListener("load", () =>
+        resolve(Boolean(window.Razorpay))
+      );
+      existingScript.addEventListener("error", () => resolve(false));
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+
+    document.body.appendChild(script);
+  });
+}
 
 export default function SeatBooking() {
   const { movieId, theatreId, showTimeId } = useParams();
@@ -103,7 +174,8 @@ export default function SeatBooking() {
     setError("");
 
     try {
-      const result = await createBooking({
+      // Step 1: Create a payment order and reserve the selected seats.
+      const order = await createPaymentOrder({
         showId: show.id,
         customerName: details.name,
         phone: details.phone,
@@ -111,31 +183,104 @@ export default function SeatBooking() {
         showSeatIds: selectedSeats.map((seat) => seat.showSeatId),
       });
 
-      const booking: Booking = {
-        id: result.bookingNumber,
-        bookingNumber: result.bookingNumber,
-        movieId: movie.id,
-        movieTitle: result.movieTitle,
-        theatreId: theatre.id,
-        theatreName: result.theatreName,
-        showTime: result.showTime,
-        seats: result.seatNumbers,
-        customerName: result.customerName,
-        phone: details.phone,
-        email: details.email,
-        totalAmount: Number(result.totalAmount),
-        bookingDate: result.bookingDate,
-        bookingStatus: result.bookingStatus,
-        screenName: result.screenName,
-        showDate: result.showDate,
+      // Step 2: Load Razorpay Checkout.
+      const loaded = await loadRazorpayScript();
+
+      if (!loaded || !window.Razorpay) {
+        throw new Error("Unable to load Razorpay. Please try again.");
+      }
+
+      // Step 3: Open Razorpay popup.
+      const options: RazorpayOptions = {
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "Star Cineplex",
+        description: `Movie ticket booking - ${movie.title}`,
+        order_id: order.razorpayOrderId,
+        prefill: {
+          name: details.name,
+          email: details.email,
+          contact: details.phone,
+        },
+        theme: {
+          color: "#D4AF37",
+        },
+        modal: {
+          ondismiss: () => {
+            setBusy(false);
+            setError(
+              "Payment was not completed. Your seat reservation remains active temporarily."
+            );
+          },
+        },
+        handler: async (paymentResponse) => {
+          try {
+            setBusy(true);
+            setError("");
+
+            // Step 4: Verify payment on the backend.
+            const result = await verifyPayment(paymentResponse);
+
+            const confirmed = result.booking;
+
+            if (
+              result.bookingStatus !== "CONFIRMED" ||
+              result.paymentStatus !== "PAID"
+            ) {
+              throw new Error("Payment could not be confirmed.");
+            }
+
+            // Step 5: Build the ticket and show the success page.
+            const booking: Booking = {
+              id: confirmed.bookingNumber,
+              bookingNumber: confirmed.bookingNumber,
+              movieId: movie.id,
+              movieTitle: confirmed.movieTitle,
+              theatreId: theatre.id,
+              theatreName: confirmed.theatreName,
+              showTime: confirmed.showTime,
+              seats: confirmed.seatNumbers,
+              customerName: confirmed.customerName,
+              phone: confirmed.phone,
+              email: confirmed.email,
+              totalAmount: Number(confirmed.totalAmount),
+              bookingDate: confirmed.bookingDate,
+              bookingStatus: confirmed.bookingStatus,
+              screenName: confirmed.screenName,
+              showDate: confirmed.showDate,
+            };
+
+            navigate("/booking-success", {
+              state: { booking },
+            });
+          } catch (err) {
+            setError(
+              err instanceof Error
+                ? err.message
+                : "Payment verification failed. Please contact support."
+            );
+          } finally {
+            setBusy(false);
+          }
+        },
       };
 
-      navigate("/booking-success", { state: { booking } });
+      const razorpay = new window.Razorpay(options);
+
+      razorpay.on("payment.failed", (response) => {
+        setBusy(false);
+        setError(
+          response.error?.description || "Payment failed. Please try again."
+        );
+      });
+
+      setBusy(false);
+      razorpay.open();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Booking failed. Try again."
+        err instanceof Error ? err.message : "Unable to start payment."
       );
-    } finally {
       setBusy(false);
     }
   }
@@ -144,7 +289,7 @@ export default function SeatBooking() {
     return (
       <div className="site-shell">
         <Navbar />
-        <main className="loading-message">Loading booking details…</main>
+        <main className="loading-message">Loading booking details...</main>
         <Footer />
       </div>
     );
@@ -178,7 +323,7 @@ export default function SeatBooking() {
         </div>
 
         {isLoading ? (
-          <div className="loading-message">Preparing your seating plan…</div>
+          <div className="loading-message">Preparing your seating plan...</div>
         ) : seatError ? (
           <div className="booking-error-message">{seatError}</div>
         ) : (
@@ -267,7 +412,7 @@ export default function SeatBooking() {
 
               <div className="secure-note">
                 <ShieldCheck size={15} />
-                Seat availability is managed by the server
+                Secure payment powered by Razorpay
               </div>
             </aside>
           </div>
@@ -284,7 +429,7 @@ export default function SeatBooking() {
               </button>
 
               {error && <p className="booking-error-message">{error}</p>}
-              {busy && <p>Confirming your booking…</p>}
+              {busy && <p>Preparing your payment...</p>}
 
               <BookingForm
                 onSubmit={handleBooking}

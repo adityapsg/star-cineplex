@@ -1,10 +1,15 @@
 
 import type {
-  BackendBookingRequest,
   BackendBookingResponse,
+  PaymentOrderRequest,
+  PaymentOrderResponse,
+  RazorpayPaymentResponse,
+  PaymentVerificationResponse,
 } from "../types/booking";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
 const STORAGE_KEY = "starCineplexBookingNumbers";
 
 interface ApiResponse<T> {
@@ -32,13 +37,13 @@ function saveBookingNumber(bookingNumber: string) {
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
   } catch {
-    // Booking is still successful even if browser storage is unavailable.
+    // Booking is still successful if browser storage is unavailable.
   }
 }
 
-export async function createBooking(
-  request: BackendBookingRequest
-): Promise<BackendBookingResponse> {
+export async function createPaymentOrder(
+  request: PaymentOrderRequest
+): Promise<PaymentOrderResponse> {
   if (!request.showSeatIds.length) {
     throw new Error("Please select at least one seat.");
   }
@@ -52,7 +57,7 @@ export async function createBooking(
     };
   }
 
-  const response = await fetch(`${API_URL}/bookings`, {
+  const response = await fetch(`${API_URL}/payments/order`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -61,18 +66,39 @@ export async function createBooking(
     body: requestBody,
   });
 
-  const result: ApiResponse<BackendBookingResponse> =
+  const result: ApiResponse<PaymentOrderResponse> =
     await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(result.message || "Booking failed.");
+    throw new Error(result.message || "Unable to create payment order.");
   }
 
-  pendingRequest = undefined;
+  return result.data;
+}
+
+export async function verifyPayment(
+  payment: RazorpayPaymentResponse
+): Promise<PaymentVerificationResponse> {
+  const response = await fetch(`${API_URL}/payments/verify`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payment),
+  });
+
+  const result: ApiResponse<PaymentVerificationResponse> =
+    await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Payment verification failed.");
+  }
 
   if (result.data.bookingNumber) {
     saveBookingNumber(result.data.bookingNumber);
   }
+
+  pendingRequest = undefined;
 
   return result.data;
 }
