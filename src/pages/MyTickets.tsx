@@ -8,22 +8,35 @@ import {
   Ticket,
   Armchair,
   Film,
+  User,
 } from "lucide-react";
 
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { getMyBookings } from "../services/bookingService";
 import type { BackendBookingResponse } from "../types/booking";
+import { useAuth } from "../context/AuthContext";
 
 export default function MyTickets() {
   const [bookings, setBookings] = useState<BackendBookingResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const { user, loading: authLoading } = useAuth();
+
   useEffect(() => {
     let active = true;
 
     async function loadTickets() {
+      if (authLoading) return;
+
+      if (!user) {
+        setBookings([]);
+        setLoading(false);
+        setError("");
+        return;
+      }
+
       try {
         setLoading(true);
         setError("");
@@ -53,7 +66,7 @@ export default function MyTickets() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user, authLoading]);
 
   return (
     <div className="site-shell">
@@ -73,10 +86,27 @@ export default function MyTickets() {
           <p>Your confirmed movie bookings.</p>
         </div>
 
-        {loading && (
+        {(authLoading || loading) && (
           <div className="tickets-empty">
             <Ticket size={30} />
             <h2>Loading your tickets...</h2>
+          </div>
+        )}
+
+        {!authLoading && !user && (
+          <div className="tickets-empty">
+            <span className="tickets-empty-icon">
+              <User size={30} />
+            </span>
+            <h2>Login to view your tickets</h2>
+            <p>
+              Sign in to your Star Cineplex account to see your
+              movie bookings.
+            </p>
+            <Link to="/" className="btn-primary">
+              <User size={17} />
+              Go to Login
+            </Link>
           </div>
         )}
 
@@ -93,7 +123,7 @@ export default function MyTickets() {
           </div>
         )}
 
-        {!loading && !error && bookings.length === 0 && (
+        {!authLoading && user && !loading && !error && bookings.length === 0 && (
           <div className="tickets-empty">
             <span className="tickets-empty-icon">
               <Ticket size={30} />
@@ -107,7 +137,7 @@ export default function MyTickets() {
           </div>
         )}
 
-        {!loading && !error && bookings.length > 0 && (
+        {!loading && !error && user && bookings.length > 0 && (
           <div className="tickets-list">
             {bookings.map((booking) => (
               <article

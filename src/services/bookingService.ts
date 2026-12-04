@@ -1,4 +1,4 @@
-
+import { getAuthHeaders } from "./authService";
 import type {
   BackendBookingResponse,
   PaymentOrderRequest,
@@ -58,14 +58,14 @@ export async function createPaymentOrder(
   }
 
   const response = await fetch(`${API_URL}/payments/order`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Idempotency-Key": pendingRequest.key,
-    },
-    body: requestBody,
-  });
-
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "Idempotency-Key": pendingRequest.key,
+    ...getAuthHeaders(),
+  },
+  body: requestBody,
+});
   const result: ApiResponse<PaymentOrderResponse> =
     await response.json();
 
@@ -76,6 +76,7 @@ export async function createPaymentOrder(
   return result.data;
 }
 
+
 export async function verifyPayment(
   payment: RazorpayPaymentResponse
 ): Promise<PaymentVerificationResponse> {
@@ -83,6 +84,7 @@ export async function verifyPayment(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      ...getAuthHeaders(),
     },
     body: JSON.stringify(payment),
   });
@@ -94,48 +96,30 @@ export async function verifyPayment(
     throw new Error(result.message || "Payment verification failed.");
   }
 
-  if (result.data.bookingNumber) {
-    saveBookingNumber(result.data.bookingNumber);
-  }
-
   pendingRequest = undefined;
 
   return result.data;
 }
 
 export async function getMyBookings(): Promise<BackendBookingResponse[]> {
-  let bookingNumbers: string[];
+  const response = await fetch(`${API_URL}/bookings/my`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+  });
 
-  try {
-    bookingNumbers = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || "[]"
-    );
-  } catch {
-    return [];
+  if (response.status === 401) {
+    throw new Error("Please log in to view your tickets.");
   }
 
-  if (!Array.isArray(bookingNumbers) || bookingNumbers.length === 0) {
-    return [];
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Unable to fetch your tickets.");
   }
 
-  const results = await Promise.all(
-    bookingNumbers.map(async (bookingNumber) => {
-      const response = await fetch(
-        `${API_URL}/bookings/${encodeURIComponent(bookingNumber)}`
-      );
-
-      const result: ApiResponse<BackendBookingResponse> =
-        await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || `Unable to load booking ${bookingNumber}.`
-        );
-      }
-
-      return result.data;
-    })
-  );
-
-  return results;
+  return result.data;
 }
+ 
