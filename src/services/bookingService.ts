@@ -22,9 +22,9 @@ let pendingRequest:
   | {
       request: string;
       key: string;
+      authIdentity: string;
     }
   | undefined;
-
 
 
 export async function createPaymentOrder(
@@ -36,19 +36,27 @@ export async function createPaymentOrder(
 
   const requestBody = JSON.stringify(request);
 
-  if (!pendingRequest || pendingRequest.request !== requestBody) {
-    pendingRequest = {
-      request: requestBody,
-      key: crypto.randomUUID(),
-    };
-  }
+ const authHeaders = getAuthHeaders();
+const authIdentity = authHeaders.Authorization || "guest";
+
+if (
+  !pendingRequest ||
+  pendingRequest.request !== requestBody ||
+  pendingRequest.authIdentity !== authIdentity
+) {
+  pendingRequest = {
+    request: requestBody,
+    key: crypto.randomUUID(),
+    authIdentity,
+  };
+}
 
   const response = await fetch(`${API_URL}/payments/order`, {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
     "Idempotency-Key": pendingRequest.key,
-    ...getAuthHeaders(),
+    ...authHeaders,
   },
   body: requestBody,
 });

@@ -1,4 +1,4 @@
-
+import { useAuth } from "../context/AuthContext";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
@@ -88,7 +88,7 @@ function loadRazorpayScript(): Promise<boolean> {
 export default function SeatBooking() {
   const { movieId, theatreId, showTimeId } = useParams();
   const navigate = useNavigate();
-
+  const { user, loading: authLoading } = useAuth();
   const [movie, setMovie] = useState<any>(null);
   const [theatre, setTheatre] = useState<any>(null);
   const [show, setShow] = useState<Show | null>(null);
@@ -166,6 +166,28 @@ export default function SeatBooking() {
       active = false;
     };
   }, [movieId, theatreId, showTimeId]);
+
+function continueToDetails() {
+  if (!selectedSeats.length || busy) return;
+
+  if (user) {
+    if (!user.phone) {
+      setError("Please add a mobile number to your account before booking.");
+      return;
+    }
+
+    void handleBooking({
+      name: user.fullName,
+      phone: user.phone,
+      email: user.email,
+    });
+
+    return;
+  }
+
+  setError("");
+  setShowForm(true);
+}
 
   async function handleBooking(details: CustomerDetails) {
     if (!movie || !theatre || !show || !selectedSeats.length || busy) return;
@@ -398,13 +420,13 @@ export default function SeatBooking() {
               </div>
 
               <button
-                className="btn-primary full"
-                disabled={!selectedSeats.length}
-                onClick={() => setShowForm(true)}
-              >
-                Continue to details
-                <ArrowLeft className="arrow-right" size={17} />
-              </button>
+  className="btn-primary full"
+  disabled={!selectedSeats.length || busy || authLoading}
+  onClick={continueToDetails}
+>
+  {authLoading ? "Checking account..." : "Continue to details"}
+  <ArrowLeft className="arrow-right" size={17} />
+</button>
 
               <button className="clear-seats" onClick={clearSelection}>
                 Clear selection
