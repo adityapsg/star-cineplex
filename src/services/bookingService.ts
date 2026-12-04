@@ -10,7 +10,7 @@ import type {
 const API_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
-const STORAGE_KEY = "starCineplexBookingNumbers";
+
 
 interface ApiResponse<T> {
   success: boolean;
@@ -25,21 +25,7 @@ let pendingRequest:
     }
   | undefined;
 
-function saveBookingNumber(bookingNumber: string) {
-  try {
-    const saved: string[] = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || "[]"
-    );
 
-    if (!saved.includes(bookingNumber)) {
-      saved.unshift(bookingNumber);
-    }
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-  } catch {
-    // Booking is still successful if browser storage is unavailable.
-  }
-}
 
 export async function createPaymentOrder(
   request: PaymentOrderRequest
