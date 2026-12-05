@@ -1,7 +1,7 @@
 import type {
   AuthenticatedRequest,
 } from "../middleware/authMiddleware";
-import type { Request, Response } from "express";
+import type { Response } from "express";
 import {
   createPaymentOrder,
   verifyPayment,
@@ -72,9 +72,14 @@ export async function createOrder(
       throw new BookingError("Invalid or duplicate seat IDs.");
     }
 
-    const idempotencyKey = req.header("Idempotency-Key")?.trim();
+  const idempotencyKey = req.header("Idempotency-Key")?.trim();
 
-    const order = await createPaymentOrder({
+console.log("[PAYMENT ORDER AUTH CHECK]", {
+  userId: req.user?.userId ?? null,
+  authenticated: Boolean(req.user),
+});
+
+const order = await createPaymentOrder({
       showId: parsedShowId,
       customerName: customerName.trim(),
       phone: normalizedPhone,
