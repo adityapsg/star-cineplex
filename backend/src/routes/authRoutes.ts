@@ -11,11 +11,20 @@ import {
   authenticateToken,
 } from "../middleware/authMiddleware";
 
+import {
+  validateRegister,
+  validateLogin,
+} from "../validators/authValidators";
+
 const router = Router();
 
-router.post("/register", register);
-router.post("/login", login);
+// Registration with Express Validator
+router.post("/register", validateRegister, register);
 
+// Login with Express Validator
+router.post("/login", validateLogin, login);
+
+// Protected user profile
 router.get("/me", authenticateToken, getProfile);
 
 export default router;

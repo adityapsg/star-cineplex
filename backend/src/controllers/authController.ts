@@ -18,52 +18,6 @@ export async function register(
   try {
     const { fullName, email, phone, password } = req.body;
 
-    if (
-      typeof fullName !== "string" ||
-      fullName.trim().length < 2 ||
-      fullName.trim().length > 100
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Enter a valid full name.",
-      });
-      return;
-    }
-
-    if (
-      typeof email !== "string" ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Enter a valid email address.",
-      });
-      return;
-    }
-
-    if (
-      typeof phone !== "string" ||
-      !/^[6-9]\d{9}$/.test(phone)
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Enter a valid 10-digit Indian mobile number.",
-      });
-      return;
-    }
-
-    if (
-      typeof password !== "string" ||
-      password.length < 8 ||
-      password.length > 72
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Password must contain 8 to 72 characters.",
-      });
-      return;
-    }
-
     const result = await registerUser({
       fullName,
       email,
@@ -102,19 +56,6 @@ export async function login(
 ): Promise<void> {
   try {
     const { email, password } = req.body;
-
-    if (
-      typeof email !== "string" ||
-      typeof password !== "string" ||
-      !email.trim() ||
-      !password
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "Enter your email and password.",
-      });
-      return;
-    }
 
     const result = await loginUser(email, password);
 
