@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "seed": "tsx src/database/seedInitialData.ts",
-    "seed:shows": "tsx src/database/seedShowsAndSeats.ts"
+    "seed:shows": "tsx src/database/seedShowsAndSeats.ts",
+    "seed:more-shows": "tsx src/database/addMoreShowtimes.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
