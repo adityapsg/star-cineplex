@@ -1,3 +1,4 @@
+import {openApiDocument} from "./config/openapi";
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/authRoutes";
@@ -26,6 +27,32 @@ app.use(cors({
 }));
 
 app.use(express.json());
+
+// Register Scalar API Documentation
+export async function registerScalarDocs() {
+  const { apiReference } = await import(
+    "@scalar/express-api-reference"
+  );
+
+  // OpenAPI specification
+  app.get("/openapi.json", (_req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    res.json(openApiDocument);
+  });
+
+  // Scalar UI
+  app.use(
+    "/scalar",
+    apiReference({
+      url: "/openapi.json",
+      theme: "default",
+    })
+  );
+
+  console.log("Scalar API documentation registered successfully");
+}
+
+// Existing API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/movies", movieRoutes);
 app.use("/api/theatres", theatreRoutes);
@@ -36,6 +63,7 @@ app.use("/api/payments", paymentRoutes);
 
 app.use(express.urlencoded({ extended: true }));
 
+// Health check
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
     success: true,
@@ -45,6 +73,7 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+// Root endpoint
 app.get("/", (_req, res) => {
   res.json({
     message: "Welcome to Star Cineplex API",

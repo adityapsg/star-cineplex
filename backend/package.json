@@ -12,6 +12,7 @@
     "seed:more-shows": "tsx src/database/addMoreShowtimes.ts"
   },
   "dependencies": {
+    "@scalar/express-api-reference": "^0.10.47",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
@@ -19,6 +20,8 @@
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
     "razorpay": "^2.9.8",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1",
     "zod": "^4.1.12"
   },
   "devDependencies": {
@@ -27,6 +30,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.10.1",
     "@types/pg": "^8.23.1",
+    "@types/swagger-jsdoc": "^6.0.4",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"
   }
