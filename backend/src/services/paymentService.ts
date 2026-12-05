@@ -282,45 +282,49 @@ export async function createPaymentOrder(
     bookingNumber = generateBookingNumber();
 
     // Create a pending booking.
-const bookingResult = await client.query(
-  `INSERT INTO bookings (
-     booking_number,
-     customer_id,
-     user_id,
-     show_id,
-     total_amount,
-     booking_status,
-     booking_source,
-     idempotency_key,
-     payment_status,
-     payment_expires_at
-   )
-   VALUES (
-     $1, $2, $3, $4, $5,
-     'PENDING',
-     'Website',
-     $6,
-     'PENDING',
-     NOW() + ($7 * INTERVAL '1 minute')
-   )
-   RETURNING booking_id`,user_id
-  [
-    bookingNumber,
-    customerId,
-    input.userId ?? null,
-    input.showId,
-    totalAmount,
-    input.idempotencyKey || null,
-    RESERVATION_MINUTES,
-  ]
-);
+
+    // Create a pending booking.
+    const bookingResult = await client.query(
+      `INSERT INTO bookings (
+         booking_number,
+         customer_id,
+         user_id,
+         show_id,
+         total_amount,
+         booking_status,
+         booking_source,
+         idempotency_key,
+         payment_status,
+         payment_expires_at
+       )
+       VALUES (
+         $1, $2, $3, $4, $5,
+         'PENDING',
+         'Website',
+         $6,
+         'PENDING',
+         NOW() + ($7 * INTERVAL '1 minute')
+       )
+       RETURNING booking_id, user_id`,
+      [
+        bookingNumber,
+        customerId,
+        input.userId ?? null,
+        input.showId,
+        totalAmount,
+        input.idempotencyKey || null,
+        RESERVATION_MINUTES,
+      ]
+    );
+
     bookingId = Number(bookingResult.rows[0].booking_id);
 
-console.log("[BOOKING INSERT RESULT]", {
-  bookingId,
-  insertedUserId: bookingResult.rows[0].user_id,
-  inputUserId: input.userId ?? null,
-});
+    console.log("[BOOKING INSERT RESULT]", {
+      bookingId,
+      insertedUserId: bookingResult.rows[0].user_id,
+      inputUserId: input.userId ?? null,
+    });
+
 
     // Insert the selected seats into the booking.
     for (const seat of seatResult.rows) {
