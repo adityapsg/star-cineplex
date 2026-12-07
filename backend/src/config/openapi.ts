@@ -74,10 +74,6 @@ The payment endpoints support both guest users and authenticated users.
 ],
   tags: [
     {
-      name: "Health",
-      description: "Backend server health",
-    },
-    {
       name: "Authentication",
       description: "User registration, login and profile",
     },
@@ -108,46 +104,6 @@ The payment endpoints support both guest users and authenticated users.
   ],
 
   paths: {
-    // ----------------------------------
-    // HEALTH
-    // ----------------------------------
-
-    "/api/health": {
-      get: {
-        tags: ["Health"],
-        summary: "Check backend health",
-        operationId: "getHealth",
-
-        responses: {
-          "200": {
-            description: "Backend is running successfully",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  properties: {
-                    success: { type: "boolean", example: true },
-                    message: {
-                      type: "string",
-                      example: "Star Cineplex Backend is running!",
-                    },
-                    server: {
-                      type: "string",
-                      example: "Node.js + Express + TypeScript",
-                    },
-                    timestamp: {
-                      type: "string",
-                      format: "date-time",
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-
     // ----------------------------------
     // AUTHENTICATION
     // ----------------------------------
