@@ -16,7 +16,6 @@ function createIpRateLimiter(
   return (req, res, next) => {
     const now = Date.now();
 
-    // Remove expired entries.
     for (const [ip, entry] of requests) {
       if (now >= entry.resetAt) {
         requests.delete(ip);
@@ -61,14 +60,12 @@ function createIpRateLimiter(
 
 const ONE_MINUTE = 60 * 1000;
 
-// Login: maximum 3 requests per IP per minute.
 export const loginRateLimiter = createIpRateLimiter(
   3,
   ONE_MINUTE,
-  "Too many login requests. Please try again in 1 minute."
+  "Too many login requests. Please try again after a minute."
 );
 
-// Payment order: maximum 3 requests per IP per minute.
 export const paymentOrderRateLimiter = createIpRateLimiter(
   3,
   ONE_MINUTE,
