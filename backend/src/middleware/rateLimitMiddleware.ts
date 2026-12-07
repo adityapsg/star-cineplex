@@ -70,7 +70,7 @@ export const loginRateLimiter = createIpRateLimiter(
 // Payment order API (triggered by the Continue to details/payment flow):
 // allow 5 order-creation requests per IP in each 15-minute window.
 export const paymentOrderRateLimiter = createIpRateLimiter(
-  200,
+  3,
   FIFTEEN_MINUTES,
   "Too many payment requests. Please try again after 15 minutes."
 );
