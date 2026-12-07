@@ -1,3 +1,4 @@
+
 import type { RequestHandler } from "express";
 
 interface RateLimitEntry {
@@ -5,11 +6,6 @@ interface RateLimitEntry {
   resetAt: number;
 }
 
-/**
- * In-memory, per-IP fixed-window rate limiter.
- * The first `maxRequests` requests are allowed; the next request is blocked
- * until the 15-minute window expires.
- */
 function createIpRateLimiter(
   maxRequests: number,
   windowMs: number,
@@ -20,19 +16,22 @@ function createIpRateLimiter(
   return (req, res, next) => {
     const now = Date.now();
 
-    // Remove expired entries so the map does not grow indefinitely.
+    // Remove expired entries.
     for (const [ip, entry] of requests) {
       if (now >= entry.resetAt) {
         requests.delete(ip);
       }
     }
 
-    // Express supplies req.ip. The socket address is a fallback.
     const clientIp = req.ip || req.socket.remoteAddress || "unknown";
     let entry = requests.get(clientIp);
 
     if (!entry || now >= entry.resetAt) {
-      entry = { count: 1, resetAt: now + windowMs };
+      entry = {
+        count: 1,
+        resetAt: now + windowMs,
+      };
+
       requests.set(clientIp, entry);
       next();
       return;
@@ -45,11 +44,13 @@ function createIpRateLimiter(
       );
 
       res.setHeader("Retry-After", String(retryAfterSeconds));
+
       res.status(429).json({
         success: false,
         message,
         retryAfterSeconds,
       });
+
       return;
     }
 
@@ -58,20 +59,18 @@ function createIpRateLimiter(
   };
 }
 
-const ONE_MINUTE = 1 * 60 * 1000;
+const ONE_MINUTE = 60 * 1000;
 
-// Login API: allow 5 requests per IP in each 15-minute window.
+// Login: maximum 3 requests per IP per minute.
 export const loginRateLimiter = createIpRateLimiter(
   3,
   ONE_MINUTE,
-  "Too many login requests. Please try again after 15 minutes."
+  "Too many login requests. Please try again in 1 minute."
 );
 
-// Payment order API (triggered by the Continue to details/payment flow):
-// allow 5 order-creation requests per IP in each 15-minute window.
+// Payment order: maximum 3 requests per IP per minute.
 export const paymentOrderRateLimiter = createIpRateLimiter(
   3,
   ONE_MINUTE,
-  "Too many payment requests. Please try again after 15 minutes."
+  "There are too many payment requests right now. Please try again in 1 minute."
 );
-//11:50 ku poten 
