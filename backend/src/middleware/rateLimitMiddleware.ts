@@ -58,12 +58,12 @@ function createIpRateLimiter(
   };
 }
 
-const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const ONE_MINUTE = 1 * 60 * 1000;
 
 // Login API: allow 5 requests per IP in each 15-minute window.
 export const loginRateLimiter = createIpRateLimiter(
   3,
-  FIFTEEN_MINUTES,
+  ONE_MINUTE,
   "Too many login requests. Please try again after 15 minutes."
 );
 
@@ -71,6 +71,7 @@ export const loginRateLimiter = createIpRateLimiter(
 // allow 5 order-creation requests per IP in each 15-minute window.
 export const paymentOrderRateLimiter = createIpRateLimiter(
   3,
-  FIFTEEN_MINUTES,
+  ONE_MINUTE,
   "Too many payment requests. Please try again after 15 minutes."
 );
+//11:50 ku poten 

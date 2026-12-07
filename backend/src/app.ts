@@ -1,6 +1,8 @@
-import {openApiDocument} from "./config/openapi";
+
 import express from "express";
 import cors from "cors";
+import { openApiDocument } from "./config/openapi";
+
 import authRoutes from "./routes/authRoutes";
 import movieRoutes from "./routes/movieRoutes";
 import theatreRoutes from "./routes/theatreRoutes";
@@ -13,6 +15,7 @@ const app = express();
 
 const allowedOrigins = [
   "http://localhost:5173",
+  "http://localhost:5000",
   process.env.FRONTEND_URL,
 ].filter(Boolean) as string[];
 
@@ -28,19 +31,17 @@ app.use(cors({
 
 app.use(express.json());
 
-// Register Scalar API Documentation
+// Register Scalar documentation
 export async function registerScalarDocs() {
   const { apiReference } = await import(
     "@scalar/express-api-reference"
   );
 
-  // OpenAPI specification
   app.get("/openapi.json", (_req, res) => {
     res.setHeader("Content-Type", "application/json");
     res.json(openApiDocument);
   });
 
-  // Scalar UI
   app.use(
     "/scalar",
     apiReference({
@@ -49,7 +50,7 @@ export async function registerScalarDocs() {
     })
   );
 
-  console.log("Scalar API documentation registered successfully");
+  console.log("Scalar documentation registered successfully");
 }
 
 // Existing API routes
